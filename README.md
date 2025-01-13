@@ -5,7 +5,7 @@ library
 ## building
 ```console
 $ clang nob.c -o nob
-$ ./nob build
+$ ./nob
 ```
 
 alternatively use make
