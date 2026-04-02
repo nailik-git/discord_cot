@@ -1,12 +1,18 @@
-#include <concord/discord_codecs.h>
+#include <concord/cog-utils.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
 #include <concord/discord.h>
 #include <concord/log.h>
+#include <concord/emoji.h>
+#include <concord/discord-events.h>
+#include <concord/discord_codecs.h>
+
+#define JULIUS 487934733234339850
 
 u64snowflake g_app_id;
+u64snowflake frown_emoji_id = 0;
 
 void on_ready(struct discord* client, const struct discord_ready* event) {
   log_info("nutte succesfully connected to Discord as %s#%s!",
@@ -147,6 +153,65 @@ void on_interaction(struct discord* client, const struct discord_interaction* ev
   discord_create_interaction_response(client, event->id, event->token, &params, NULL);
 }
 
+void fail_list_guild_emojis() {
+  log_error("couldn't get guild emojis");
+}
+
+void done_get_guild_emoji(struct discord* client, struct discord_response* resp, const struct discord_emoji* emoji) {
+  const struct discord_message* event = resp->keep;
+
+  discord_create_reaction(client, event->channel_id,
+                            event->id, emoji->id, emoji->name,
+                            NULL);
+}
+
+void done_list_guild_emojis(struct discord* client, struct discord_response* resp, const struct discord_emojis* emojis) {
+  log_info("successfully got emojis");
+
+  if (!emojis->size) {
+    log_info("No emojis in guild");
+    return;
+  }
+
+  for(int i = 0; i < emojis->size; i++) {
+    if(strcmp(emojis->array[i].name, "frown") == 0) {
+      frown_emoji_id = emojis->array[i].id;
+      break;
+    }
+  }
+
+  const struct discord_message* event = resp->keep;
+  struct discord_ret_emoji ret = {
+    .done = &done_get_guild_emoji,
+    .fail = &fail_list_guild_emojis,
+    .keep = event,
+  };
+  discord_get_guild_emoji(client, event->guild_id, frown_emoji_id, &ret);
+
+}
+
+void react_to_julius(struct discord* client, const struct discord_message* event) {
+  if(event->author->id != JULIUS) return;
+  // if(event->author->id != 436885307233927168) return;
+
+  if(frown_emoji_id == 0) {
+    struct discord_ret_emojis ret = {
+      .done = &done_list_guild_emojis,
+      .fail = &fail_list_guild_emojis,
+      .keep = event,
+    };
+    discord_list_guild_emojis(client, event->guild_id, &ret);
+    return;
+  }
+
+  struct discord_ret_emoji ret = {
+    .done = &done_get_guild_emoji,
+    .fail = &fail_list_guild_emojis,
+    .keep = event,
+  };
+  discord_get_guild_emoji(client, event->guild_id, frown_emoji_id, &ret);
+}
+
 int main(int argc, char * argv[]) {
   const char* config_file;
   if(argc > 1) config_file = argv[1];
@@ -170,6 +235,7 @@ int main(int argc, char * argv[]) {
   discord_set_on_command(client, "ping", &on_ping);
   discord_set_on_command(client, "pong", &on_pong);
   discord_set_on_command(client, "they_slash_them", &on_they_slash_them);
+  discord_set_on_message_create(client, &react_to_julius);
 
   discord_run(client);
 
