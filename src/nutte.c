@@ -154,7 +154,9 @@ void on_interaction(struct discord* client, const struct discord_interaction* ev
   discord_create_interaction_response(client, event->id, event->token, &params, NULL);
 }
 
-void fail_list_guild_emojis() {
+void fail_list_guild_emojis(struct discord* client, struct discord_response* response) {
+  (void)client;
+  (void)response;
   log_error("couldn't get guild emojis");
 }
 
