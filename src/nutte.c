@@ -1,8 +1,8 @@
-#include <concord/cog-utils.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
+#include <concord/cog-utils.h>
 #include <concord/discord.h>
 #include <concord/log.h>
 #include <concord/emoji.h>
@@ -15,6 +15,7 @@ u64snowflake g_app_id;
 u64snowflake frown_emoji_id = 0;
 
 void on_ready(struct discord* client, const struct discord_ready* event) {
+  (void)client;
   log_info("nutte succesfully connected to Discord as %s#%s!",
            event->user->username, event->user->discriminator);
 
@@ -190,26 +191,33 @@ void done_list_guild_emojis(struct discord* client, struct discord_response* res
 
 }
 
-void react_to_julius(struct discord* client, const struct discord_message* event) {
-  if(event->author->id != JULIUS) return;
-  // if(event->author->id != 436885307233927168) return;
+void react_to_hashtag(struct discord* client, const struct discord_message* event) {
+  // if(event->author->id != JULIUS) return;
+  //
+  // if(frown_emoji_id == 0) {
+  //   struct discord_ret_emojis ret = {
+  //     .done = &done_list_guild_emojis,
+  //     .fail = &fail_list_guild_emojis,
+  //     .keep = event,
+  //   };
+  //   discord_list_guild_emojis(client, event->guild_id, &ret);
+  //   return;
+  // }
+  //
+  // struct discord_ret_emoji ret = {
+  //   .done = &done_get_guild_emoji,
+  //   .fail = &fail_list_guild_emojis,
+  //   .keep = event,
+  // };
+  // discord_get_guild_emoji(client, event->guild_id, frown_emoji_id, &ret);
 
-  if(frown_emoji_id == 0) {
-    struct discord_ret_emojis ret = {
-      .done = &done_list_guild_emojis,
-      .fail = &fail_list_guild_emojis,
-      .keep = event,
-    };
-    discord_list_guild_emojis(client, event->guild_id, &ret);
-    return;
-  }
+  if(event->author->bot) return;
+  if(strchr(event->content, '#') == NULL) return;
 
-  struct discord_ret_emoji ret = {
-    .done = &done_get_guild_emoji,
-    .fail = &fail_list_guild_emojis,
-    .keep = event,
-  };
-  discord_get_guild_emoji(client, event->guild_id, frown_emoji_id, &ret);
+  struct discord_create_message params = {.content = "#hashtag"};
+
+  log_info("function react_to_hashtag sending message as reply to user %lu", event->author->id);
+  discord_create_message(client, event->channel_id, &params, NULL);
 }
 
 int main(int argc, char * argv[]) {
@@ -235,7 +243,7 @@ int main(int argc, char * argv[]) {
   discord_set_on_command(client, "ping", &on_ping);
   discord_set_on_command(client, "pong", &on_pong);
   discord_set_on_command(client, "they_slash_them", &on_they_slash_them);
-  discord_set_on_message_create(client, &react_to_julius);
+  discord_set_on_message_create(client, &react_to_hashtag);
 
   discord_run(client);
 
