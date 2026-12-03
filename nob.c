@@ -10,7 +10,7 @@ int main(int argc, char** argv) {
   const char src[] = "./src/nutte.c";
   const char out[] = "./build/nutte";
   if(nob_needs_rebuild1(out, src)) {
-    nob_cmd_append(&cmd, "clang");
+    nob_cmd_append(&cmd, "cc");
     nob_cmd_append(&cmd, src, "-o", out);
     nob_cmd_append(&cmd, "-g", "-Wall", "-Wextra", "-DCCORD_SIGINTCATCH");
     nob_cmd_append(&cmd, "-pthread", "-ldiscord", "-lcurl");
